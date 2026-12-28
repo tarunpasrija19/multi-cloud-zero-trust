@@ -1,0 +1,36 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "One Identity Center account assignment for CloudTrail event history",
+  "Parameters": {
+    "InstanceArn": {"Type": "String"},
+    "AccountId": {"Type": "String", "AllowedPattern": "[0-9]{12}"},
+    "IdentityStoreGroupId": {"Type": "String"}
+  },
+  "Resources": {
+    "TrailLookup": {
+      "Type": "AWS::SSO::PermissionSet",
+      "Properties": {
+        "Name": "TrailLookup",
+        "InstanceArn": {"Ref": "InstanceArn"},
+        "SessionDuration": "PT1H",
+        "InlinePolicy": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {"Effect": "Allow", "Action": ["cloudtrail:LookupEvents"], "Resource": "*"}
+          ]
+        }
+      }
+    },
+    "Assignment": {
+      "Type": "AWS::SSO::Assignment",
+      "Properties": {
+        "InstanceArn": {"Ref": "InstanceArn"},
+        "PermissionSetArn": {"Fn::GetAtt": ["TrailLookup", "PermissionSetArn"]},
+        "PrincipalType": "GROUP",
+        "PrincipalId": {"Ref": "IdentityStoreGroupId"},
+        "TargetType": "AWS_ACCOUNT",
+        "TargetId": {"Ref": "AccountId"}
+      }
+    }
+  }
+}
