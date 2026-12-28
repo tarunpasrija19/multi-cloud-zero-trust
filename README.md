@@ -45,3 +45,7 @@ The 15-case replay in `access.py` yields three allows and twelve denials. Every 
 The [NIST Zero Trust model](https://csrc.nist.gov/pubs/sp/800/207/final) informs the decision to evaluate subject, device and resource for each request. The simulator trusts normalised evidence supplied by the fixture. Real service providers must authenticate assertions, bind the correct issuer and audience, and check lifetime and replay protections. The mock audiences and one-hour limit are local design choices. Report-only mode evaluates impact and does not enforce access.
 
 The allowlist models one action per provider. Real roles may grant additional actions or be limited by resource policies, organisation controls, inherited permissions and explicit denies. Existing sessions may survive group changes. The log contains selected fields only and does not provide tamper resistance. Never send raw tokens to this script.
+
+## Reviewer exercise
+
+[What survives a transfer?](REVIEW.md) Follow the evidence, challenge one assumption and document your decision.
