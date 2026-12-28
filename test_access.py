@@ -84,3 +84,35 @@ class AccessTests(unittest.TestCase):
         self.assertEqual(load("templates/aws-workload.json")["Statement"], [
             {"Effect": "Allow", "Action": "s3:GetObject",
              "Resource": "arn:aws:s3:::replace-example-audit-lab/redacted/*"}])
+
+
+class LifecycleTests(unittest.TestCase):
+    def test_access_changes(self):
+        from lifecycle import decisions
+        rows = list(decisions())
+        self.assertEqual(len(rows), 12)
+        self.assertEqual(len({r["case"] for r in rows}), 12)
+        self.assertEqual({(r["stage"], r["provider"]) for r in rows
+                          if r["decision"] == "ALLOW"},
+                         {("Joiner", "aws"), ("Joiner", "entra"),
+                          ("Mover", "entra"), ("Mover", "gcp")})
+        for row in rows:
+            if row["decision"] == "DENY":
+                self.assertIsNone(row["role"])
+                expected = "inactive" if row["stage"] == "Leaver" else "missing_group"
+                self.assertEqual(row["reason"], expected)
+
+    def test_audit_sequence(self):
+        from lifecycle import decisions
+        rows = list(decisions())
+        times = [r["timestamp"] for r in rows]
+        self.assertEqual(times, sorted(times))
+        self.assertEqual(len(set(times)), 4)
+        for row in rows:
+            self.assertEqual(row["subject"], "analyst-17")
+            self.assertNotIn("groups", row)
+            self.assertEqual(row["policy"], POLICY["version"])
+
+    def test_lifecycle_report(self):
+        from lifecycle import render
+        self.assertEqual(render(), (ROOT / "LIFECYCLE.md").read_text(encoding="utf-8"))

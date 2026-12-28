@@ -6,7 +6,7 @@ An analyst needs to read audit records without being able to change IAM policies
 
 **Evidence boundary** — This is an offline policy simulator with example provider configurations. No live sign-in, cloud deployment, token validation or log ingestion was performed. All IDs and requests are synthetic. The conditional access template is in report-only mode.
 
-[Policy](policy.json) · [15 cases](cases.json) · [Decision log](audit.jsonl) · [Sandbox validation guide](VALIDATION.md)
+[Joiner, mover and leaver timeline](LIFECYCLE.md) · [Policy](policy.json) · [15 cases](cases.json) · [Decision log](audit.jsonl) · [Sandbox validation guide](VALIDATION.md)
 
 ~~~mermaid
 flowchart TD
@@ -26,10 +26,11 @@ From this folder use Python 3.10+ with no external dependencies.
 
 ~~~sh
 python access.py
+python lifecycle.py
 python -m unittest discover -v
 ~~~
 
-The replay yields three allows and twelve denials. Every case checks its expected reason and emits one JSON line. The tests also remove required fields, substitute other audiences, expire sessions and check the templates for unintended changes.
+The 15-case replay in `access.py` yields three allows and twelve denials. Every case checks its expected reason and emits one JSON line. The tests also remove required fields, substitute other audiences, expire sessions and check the templates for unintended changes.
 
 | Case | Intended access | Examples denied |
 |---|---|---|
@@ -37,7 +38,7 @@ The replay yields three allows and twelve denials. Every case checks its expecte
 | ENT-01 to 05 | Entra directory audit reports | Delete user, leaver, unmanaged device, wrong tenant |
 | GCP-01 to 05 | Standard project logs | Change IAM, wrong audience, wrong group, missing group claim |
 
-**Try a mover.** Remove the group beginning with 4444 from a copy of the test identity. Run the suite. GCP-01 should fail its expected allow while AWS-01 and ENT-01 retain their roles. Restore the fixture after the experiment.
+**Follow a role change.** The [lifecycle replay](LIFECYCLE.md) runs 12 additional checks. At 12:00 UTC the analyst moves teams. AWS access ends, Entra access remains and Google Cloud access begins. At 14:00 the account is disabled while two groups are still present. Inspect the denial reasons with `python lifecycle.py --jsonl`.
 
 ## Threat model and limits
 
